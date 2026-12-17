@@ -39,8 +39,13 @@ uploads_dir.mkdir(parents=True, exist_ok=True)
 app.mount("/static/uploads", StaticFiles(directory=str(uploads_dir)), name="uploads")
 
 disease_datasets_dir = Path(settings.BASE_DIR) / "data" / "disease_datasets"
-disease_datasets_dir.mkdir(parents=True, exist_ok=True)
-app.mount("/static/disease_datasets", StaticFiles(directory=str(disease_datasets_dir)), name="disease_datasets")
+if not disease_datasets_dir.exists():
+    try:
+        disease_datasets_dir.mkdir(parents=True, exist_ok=True)
+    except OSError:
+        pass
+if disease_datasets_dir.exists():
+    app.mount("/static/disease_datasets", StaticFiles(directory=str(disease_datasets_dir)), name="disease_datasets")
 
 # Global Exception Handler
 @app.exception_handler(Exception)
