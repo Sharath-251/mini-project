@@ -408,16 +408,74 @@ class ApiClient {
   }
 
   // Dataset operations
+  private parseRange(text: unknown, fallbackMin: number, fallbackMax: number): { min: number; max: number } {
+    if (typeof text === 'string') {
+      const nums = text.match(/[\d.]+/g)?.map(Number).filter((n) => !Number.isNaN(n));
+      if (nums && nums.length >= 2) return { min: nums[0], max: nums[1] };
+      if (nums && nums.length === 1) return { min: nums[0], max: nums[0] };
+    }
+    return { min: fallbackMin, max: fallbackMax };
+  }
+
+  private normalizeCropProfile(raw: any): CropAgronomyProfile {
+    const name = raw.crop_name ?? raw.name ?? '';
+    const stages = raw.critical_growth_stages ?? (raw.growth_stages || []).map((s: any, idx: number) => ({
+      order: idx + 1,
+      stage_name: s.stage ?? s.stage_name ?? `Stage ${idx + 1}`,
+      typical_duration_days: s.days_range ?? s.typical_duration_days ?? '14 - 21',
+      min_gdd_threshold: Number(String(s.gdd_baseline ?? s.min_gdd_threshold ?? '0').replace(/[^\d.]/g, '')) || 0,
+      visual_characteristics: s.visual_characteristics ?? (s.key_signs ? [s.key_signs] : []),
+      recommended_practices: s.recommended_practices ?? [],
+      key_risks: s.key_risks ?? [],
+    }));
+
+    return {
+      id: raw.id,
+      crop_name: name,
+      scientific_name: raw.scientific_name ?? '',
+      common_names: raw.common_names ?? { en: name, kn: name, hi: name },
+      base_temperature_c: raw.base_temperature_c ?? raw.temperature_requirements?.t_base ?? 10,
+      cutoff_temperature_c: raw.cutoff_temperature_c ?? raw.temperature_requirements?.t_cutoff ?? 35,
+      optimal_temperature_c: raw.optimal_temperature_c ?? this.parseRange(raw.temperature_requirements?.optimal_day, 20, 30),
+      optimal_soil_moisture_pct: raw.optimal_soil_moisture_pct ?? this.parseRange(raw.water_requirements?.optimal_soil_moisture, 50, 70),
+      optimal_soil_ph: raw.optimal_soil_ph ?? this.parseRange(raw.soil_requirements?.optimal_ph, 6.0, 7.0),
+      critical_growth_stages: stages,
+      common_stress_factors: raw.common_stress_factors ?? (raw.common_stresses || []).map((s: any) => `${s.stress}: ${s.cause}`),
+      icar_fao_references: raw.icar_fao_references ?? (raw.academic_references || []).map((r: any) => `${r.source} — ${r.citation}`),
+      dataset_source: raw.dataset_source ?? raw.academic_references?.[0]?.source ?? 'ICAR / FAO Agronomy Reference',
+    };
+  }
+
+  private normalizeTrainingDataset(raw: any): TrainingDatasetItem {
+    const yearMatch = String(raw.collection_period ?? '').match(/(\d{4})\s*$/);
+    return {
+      id: raw.id,
+      dataset_name: raw.dataset_name ?? raw.name ?? '',
+      provider: raw.provider ?? raw.source_name ?? '',
+      license: raw.license ?? '',
+      total_images: raw.total_images ?? raw.verified_image_count ?? 0,
+      supported_crops: raw.supported_crops ?? (raw.crop_name ? [raw.crop_name] : []),
+      annotated_growth_stages: raw.annotated_growth_stages ?? raw.growth_stage_labels ?? [],
+      benchmark_accuracy: raw.benchmark_accuracy ?? '',
+      description: raw.description ?? '',
+      publication_year: raw.publication_year ?? (yearMatch ? Number(yearMatch[1]) : 2024),
+      reference_url: raw.reference_url ?? raw.source_url ?? '#',
+    };
+  }
+
   async getCropAgronomyProfiles(): Promise<CropAgronomyProfile[]> {
-    return this.request<CropAgronomyProfile[]>('/datasets/crops');
+    const data = await this.request<any[]>('/datasets/crops');
+    return (Array.isArray(data) ? data : []).map((item) => this.normalizeCropProfile(item));
   }
 
   async getCropAgronomyProfile(id: string): Promise<CropAgronomyProfile> {
-    return this.request<CropAgronomyProfile>(`/datasets/crops/${id}`);
+    const data = await this.request<any>(`/datasets/crops/${id}`);
+    return this.normalizeCropProfile(data);
   }
 
   async getTrainingDatasets(): Promise<TrainingDatasetItem[]> {
-    return this.request<TrainingDatasetItem[]>('/datasets/training');
+    const data = await this.request<any[]>('/datasets/training');
+    return (Array.isArray(data) ? data : []).map((item) => this.normalizeTrainingDataset(item));
   }
 
   async getPlantReport(plantId: string): Promise<PlantReportResponse> {
