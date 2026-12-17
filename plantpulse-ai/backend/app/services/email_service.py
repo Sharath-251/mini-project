@@ -23,10 +23,8 @@ class EmailService:
             server.login(settings.EMAIL_USER, settings.EMAIL_PASS)
             return server
         except Exception as e:
-            raise HTTPException(
-                status_code=status.HTTP_502_BAD_GATEWAY,
-                detail=f"SMTP mail server connection failed: {str(e)}"
-            )
+            print(f"[EmailService] SMTP failed ({e}); continuing without email delivery.")
+            return False
 
     @classmethod
     def send_verification_otp(cls, to_email: str, recipient_name: str, otp: str) -> bool:
