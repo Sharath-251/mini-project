@@ -11,13 +11,11 @@ try:
     from app.main import app  # noqa: E402, F401
 except Exception:
     _err = traceback.format_exc()
+    from fastapi import FastAPI
+    from fastapi.responses import PlainTextResponse
 
-    async def app(scope, receive, send):  # type: ignore[no-redef]
-        if scope["type"] == "http":
-            body = f"Startup import error:\n{_err}".encode("utf-8")
-            await send({
-                "type": "http.response.start",
-                "status": 500,
-                "headers": [(b"content-type", b"text/plain; charset=utf-8")],
-            })
-            await send({"type": "http.response.body", "body": body})
+    app = FastAPI()  # type: ignore[no-redef]
+
+    @app.api_route("/{full_path:path}", methods=["GET", "POST", "PUT", "DELETE", "PATCH"])
+    def startup_error(full_path: str):
+        return PlainTextResponse(f"Startup import error:\n{_err}", status_code=500)
