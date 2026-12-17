@@ -3,6 +3,7 @@ from pathlib import Path
 from pydantic_settings import BaseSettings
 
 BASE_DIR = Path(__file__).resolve().parent.parent.parent
+IS_VERCEL = bool(os.getenv("VERCEL"))
 
 class Settings(BaseSettings):
     PROJECT_NAME: str = "PlantPulse AI"
@@ -11,7 +12,7 @@ class Settings(BaseSettings):
     BASE_DIR: Path = BASE_DIR
     
     # Database
-    DATABASE_URL: str = f"sqlite:///{BASE_DIR}/data/plantpulse.db"
+    DATABASE_URL: str = "sqlite:////tmp/plantpulse.db" if IS_VERCEL else f"sqlite:///{BASE_DIR}/data/plantpulse.db"
     
     # Security & Auth
     SECRET_KEY: str = "plantpulse-secret-key-agri-secure-token-2026-prod"
@@ -36,7 +37,7 @@ class Settings(BaseSettings):
     GEMINI_API_KEY: str | None = None
     
     # Storage
-    STORAGE_DIR: str = str(BASE_DIR / "data" / "uploads")
+    STORAGE_DIR: str = "/tmp/uploads" if IS_VERCEL else str(BASE_DIR / "data" / "uploads")
     MODELS_DIR: str = str(BASE_DIR / "data" / "models")
     SEED_DATA_DIR: str = str(BASE_DIR / "data" / "seed_data")
     
