@@ -107,5 +107,7 @@ def startup_event():
         if plant_count == 0:
             print("[Startup] Seeding initial demonstration tomato plant...")
             DemoService.seed_demo_data(db)
+    except Exception as e:
+        print(f"[Startup] Demo seed notice: {e}")
     finally:
         db.close()
