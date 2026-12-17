@@ -3,7 +3,10 @@ import uuid
 from datetime import datetime, date
 from pathlib import Path
 from typing import Optional, Dict, Any, List
-import cv2
+try:
+    import cv2
+except ImportError:
+    cv2 = None
 import numpy as np
 from sqlalchemy.orm import Session
 from fastapi import HTTPException, UploadFile
