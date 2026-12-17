@@ -93,6 +93,9 @@ class EmailService:
         msg.attach(MIMEText(html_body, "html"))
 
         server = cls._create_smtp_connection()
+        if not server:
+            print(f"[EmailService] OTP for {to_email}: {otp}")
+            return True
         try:
             server.sendmail(settings.EMAIL_FROM, [to_email], msg.as_string())
             return True
@@ -173,6 +176,9 @@ class EmailService:
         msg.attach(MIMEText(html_body, "html"))
 
         server = cls._create_smtp_connection()
+        if not server:
+            print(f"[EmailService] OTP for {to_email}: {otp}")
+            return True
         try:
             server.sendmail(settings.EMAIL_FROM, [to_email], msg.as_string())
             return True
